@@ -1,0 +1,141 @@
+﻿<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="300" Margin="8" CornerRadius="16" BorderThickness="1" SnapsToDevicePixels="True">
+  <Border.Style>
+    <Style TargetType="Border">
+      <Setter Property="Background" Value="#151820"/>
+      <Setter Property="BorderBrush" Value="#1F232D"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#1A1E28"/>
+          <Setter Property="BorderBrush" Value="#80FF7A45"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </Border.Style>
+  <Border.Resources>
+    <Style x:Key="Alan" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#ECEEF4"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="k" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="15"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="k" Property="BorderBrush" Value="#FF923C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Ikon" TargetType="Button">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Margin" Value="2,0,0,0"/>
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="#7E8699"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="k" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="16">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="k" Property="Background" Value="#2A2F3C"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="k" Property="BorderBrush" Value="#FF923C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Border.Resources>
+  <Grid>
+    <StackPanel>
+      <Button x:Name="Oynat" Style="{StaticResource Alan}">
+        <StackPanel>
+          <Grid x:Name="Kapak" Height="160" Margin="6,6,6,0">
+            <Border Background="#07080A"/>
+            <TextBlock x:Name="Yedek" Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="#2E3443" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Image x:Name="Resim" Stretch="Uniform"/>
+            <Border Width="56" Height="56" CornerRadius="28">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#F2FF923C" Offset="0"/>
+                  <GradientStop Color="#F2FF2864" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="Opacity" Value="0"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                      <Setter Property="Opacity" Value="1"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0"/>
+            </Border>
+            <Border x:Name="Rozet" CornerRadius="5" Padding="7,2" Margin="9" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#FF923C" Offset="0"/>
+                  <GradientStop Color="#FF2864" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <TextBlock Text="YENİ" FontSize="10.5" FontWeight="Bold" Foreground="White"/>
+            </Border>
+            <Border x:Name="SureKutu" Background="#CC000000" CornerRadius="5" Padding="6,2" Margin="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed">
+              <TextBlock x:Name="Sure" FontSize="12" Foreground="White"/>
+            </Border>
+            <Grid x:Name="Ilerleme" Height="5" VerticalAlignment="Bottom" Visibility="Collapsed">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0*"/>
+                <ColumnDefinition Width="1*"/>
+              </Grid.ColumnDefinitions>
+              <Border Background="#FF5A3D"/>
+              <Border Grid.Column="1" Background="#66FFFFFF"/>
+            </Grid>
+          </Grid>
+          <TextBlock x:Name="Baslik" Margin="14,12,14,0" Height="40" LineHeight="20" LineStackingStrategy="BlockLineHeight"
+                     FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </Button>
+      <DockPanel Margin="14,4,8,10">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="Goster" Style="{StaticResource Ikon}" Content="&#xE838;" ToolTip="Klasörde göster" AutomationProperties.Name="Klasörde göster"/>
+          <Button x:Name="Kopyala" Style="{StaticResource Ikon}" Content="&#xE71B;" ToolTip="Kaynak linki kopyala" AutomationProperties.Name="Linki kopyala"/>
+          <Button x:Name="Sil" Style="{StaticResource Ikon}" Content="&#xE74D;" ToolTip="Sil (Geri Dönüşüm Kutusu'na)" AutomationProperties.Name="Sil"/>
+        </StackPanel>
+        <TextBlock x:Name="Bilgi" FontSize="12" Foreground="#7E8699" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </StackPanel>
+    <!-- Favori yıldızı: favoriyse hep, değilse kartın üzerine gelince görünür -->
+    <Button x:Name="Yildiz" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15" Width="34" Height="34" Cursor="Hand"
+            FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" Content="&#xE734;" ToolTip="Favori" AutomationProperties.Name="Favori">
+      <Button.Style>
+        <Style TargetType="Button">
+          <Setter Property="Opacity" Value="0"/>
+          <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Border Background="#99000000" CornerRadius="17"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+              <Setter Property="Opacity" Value="1"/>
+            </DataTrigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Opacity" Value="1"/></Trigger>
+          </Style.Triggers>
+        </Style>
+      </Button.Style>
+    </Button>
+  </Grid>
+</Border>

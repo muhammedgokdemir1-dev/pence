@@ -1,6 +1,6 @@
 ﻿; Pençe kurulum sihirbazı (Inno Setup 6). Derlemek için depo kökündeki derle.ps1 dosyasını çalıştır.
 #define Ad "Pençe"
-#define Surum "1.0.0"
+#define Surum "1.0.1"
 #define Adres "https://github.com/muhammedgokdemir1-dev/pence"
 
 [Setup]

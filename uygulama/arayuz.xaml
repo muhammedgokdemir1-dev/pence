@@ -332,6 +332,11 @@
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
               <Button x:Name="Hiz" Style="{StaticResource IkonDugme}" Width="58" FontFamily="Segoe UI" FontSize="13.5" FontWeight="SemiBold" Content="1x" ToolTip="Oynatma hızı"/>
+              <Popup x:Name="HizMenu" PlacementTarget="{Binding ElementName=Hiz}" Placement="Top" VerticalOffset="-6" HorizontalOffset="-24" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                <Border Background="#F21A1E28" BorderBrush="#3A4152" BorderThickness="1" CornerRadius="14" Padding="6">
+                  <StackPanel x:Name="HizListe"/>
+                </Border>
+              </Popup>
               <Button x:Name="OynYildiz" Style="{StaticResource IkonDugme}" Content="&#xE734;" ToolTip="Favorilere ekle"/>
               <Button x:Name="OynKlasor" Style="{StaticResource IkonDugme}" Content="&#xE838;" ToolTip="Klasörde göster"/>
               <Button x:Name="TamEkran" Style="{StaticResource IkonDugme}" Content="&#xE740;" ToolTip="Tam ekran (F)"/>

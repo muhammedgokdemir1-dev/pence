@@ -73,7 +73,7 @@ function Firca([string]$renk) { (New-Object Windows.Media.BrushConverter).Conver
 
 # --- Durum -----------------------------------------------------------------
 $script:veri = @{
-    gecmis = @{}; favoriler = @{}; konumlar = @{}; izlenenler = @{}
+    gecmis = @{}; favoriler = @{}; konumlar = @{}; izlenenler = @{}; kimlikler = @{}; arandi = @{}
     ayarlar = @{ bicim = 'en-iyi'; ses = 0.8; siralama = 'yeni' }
 }
 $script:sira = @()
@@ -108,7 +108,7 @@ function Veri-Oku {
     if (Test-Path -LiteralPath $veriDosyasi) {
         try {
             $j = ConvertFrom-Json ([IO.File]::ReadAllText($veriDosyasi))
-            foreach ($k in 'gecmis', 'favoriler', 'konumlar', 'izlenenler') { $script:veri[$k] = Tablo $j.$k }
+            foreach ($k in 'gecmis', 'favoriler', 'konumlar', 'izlenenler', 'kimlikler', 'arandi') { $script:veri[$k] = Tablo $j.$k }
             $a = Tablo $j.ayarlar
             foreach ($k in @($a.Keys)) { $script:veri.ayarlar[$k] = $a[$k] }
         } catch {}
@@ -137,7 +137,7 @@ foreach ($ad in 'Logo', 'StatVideo', 'StatBoyut', 'StatHafta', 'Selam', 'Kutu', 
     'Sirala', 'Ara', 'AraIpucu', 'Klasor', 'Kaydirma', 'Liste', 'Bos', 'BosLogo', 'BosBaslik', 'BosMetin',
     'Oynatici', 'SesSimge', 'Kapak', 'Medya', 'Goruntu', 'TiklamaAlani', 'OynHata', 'OynHataDis', 'OynUst', 'OynAlt', 'OynBaslik',
     'OynBilgi', 'OynKapat', 'Gecen', 'Toplam', 'Zaman', 'Onceki', 'OynatDurdur', 'Sonraki', 'SesDugme',
-    'SesCubugu', 'Hiz', 'OynYildiz', 'OynKlasor', 'TamEkran', 'SurukleKatmani', 'Bildirim', 'BildirimMetin',
+    'SesCubugu', 'Hiz', 'HizMenu', 'HizListe', 'OynYildiz', 'OynKlasor', 'TamEkran', 'SurukleKatmani', 'Bildirim', 'BildirimMetin',
     'BildirimIzle', 'BildirimKapat') {
     $ui[$ad] = $pencere.FindName($ad)
 }
@@ -210,11 +210,73 @@ function Resim-Yukle([string]$kaynak, [int]$genislik) {
 }
 
 # --- Kitaplık --------------------------------------------------------------
+# --- Taşınan videolar ------------------------------------------------------
+# Pençe ile inen bir video başka klasöre taşınırsa kitaplıkta kalsın diye kaydı yeni yoluna aktarılır.
+$takipVar = $false
+try {
+    if (-not ('PenceTakip' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'takip.cs'))) }
+    $takipVar = $true
+} catch { Add-Content -LiteralPath $gunluk -Value "DOSYA TAKİBİ KURULAMADI: $($_.Exception.Message)" -Encoding UTF8 -ErrorAction SilentlyContinue }
+function Kayit-Tasi([string]$eski, [string]$yeni) {
+    foreach ($k in 'gecmis', 'favoriler', 'konumlar', 'izlenenler', 'kimlikler') {
+        if ($script:veri[$k].ContainsKey($eski)) {
+            $deger = $script:veri[$k][$eski]
+            $script:veri[$k].Remove($eski)
+            $script:veri[$k][$yeni] = $deger
+        }
+    }
+}
+
+function Uygun-Yer([string]$yol) {
+    $yol -and $yol -notmatch '\\\$Recycle\.Bin\\' -and (($videoTurleri + $sesTurleri) -contains [IO.Path]::GetExtension($yol).ToLowerInvariant()) -and (Test-Path -LiteralPath $yol -PathType Leaf)
+}
+
+function Tasinanlari-Bul {
+    $degisti = $false
+    $kayip = @{}    # dosya adı -> eski yol
+    foreach ($yol in @($script:veri.gecmis.Keys)) {
+        if (Test-Path -LiteralPath $yol) {
+            if ($script:veri.arandi[$yol]) { $script:veri.arandi.Remove($yol); $degisti = $true }
+            if ($takipVar -and -not $script:veri.kimlikler[$yol]) {
+                $no = [PenceTakip]::Kimlik($yol)
+                if ($no) { $script:veri.kimlikler[$yol] = $no; $degisti = $true }
+            }
+            continue
+        }
+        $yeni = if ($takipVar -and $script:veri.kimlikler[$yol]) { [PenceTakip]::Bul([string]$script:veri.kimlikler[$yol]) }
+        if ((Uygun-Yer $yeni) -and -not $script:veri.gecmis.ContainsKey($yeni)) { Kayit-Tasi $yol $yeni; $degisti = $true }
+        elseif (-not $script:veri.arandi[$yol]) { $kayip[(Split-Path -Leaf $yol)] = $yol; $script:veri.arandi[$yol] = $true; $degisti = $true }
+    }
+    if ($kayip.Count) {
+        # Kimlikle bulunamayanlar (eski kayıtlar, başka diske taşınanlar) bilinen klasörlerde adıyla aranır.
+        $kokler = @($Hedef) + @('Desktop', 'MyVideos', 'MyDocuments', 'MyPictures', 'MyMusic' | ForEach-Object { [Environment]::GetFolderPath($_) })
+        foreach ($kok in ($kokler | Where-Object { $_ } | Select-Object -Unique)) {
+            if (-not $kayip.Count) { break }
+            Get-ChildItem -LiteralPath $kok -File -Recurse -Depth 4 -ErrorAction SilentlyContinue | ForEach-Object {
+                $eski = $kayip[$_.Name]
+                if ($eski -and -not $script:veri.gecmis.ContainsKey($_.FullName)) {
+                    Kayit-Tasi $eski $_.FullName
+                    $script:veri.arandi.Remove($_.FullName)
+                    $kayip.Remove($_.Name)
+                    if ($takipVar) { $script:veri.kimlikler[$_.FullName] = [PenceTakip]::Kimlik($_.FullName) }
+                    $degisti = $true
+                }
+            }
+        }
+    }
+    if ($degisti) { Veri-Yaz }
+}
+
 function Videolari-Bul {
+    $gorulen = @{}
     Get-ChildItem -LiteralPath $Hedef -File -ErrorAction SilentlyContinue | Where-Object {
         $uz = $_.Extension.ToLowerInvariant()
         $_.Name -notmatch '\.(f[\w-]*\d[\w-]*|temp)\.\w+$' -and    # yt-dlp'nin yarım parçaları
         (($videoTurleri -contains $uz) -or (($sesTurleri -contains $uz) -and $script:veri.gecmis.ContainsKey($_.FullName)))
+    } | ForEach-Object { $gorulen[$_.FullName] = $true; $_ }
+    # Pençe ile inip başka klasöre taşınanlar
+    foreach ($yol in @($script:veri.gecmis.Keys)) {
+        if (-not $gorulen[$yol] -and (Test-Path -LiteralPath $yol -PathType Leaf)) { Get-Item -LiteralPath $yol -Force -ErrorAction SilentlyContinue }
     }
 }
 
@@ -258,6 +320,7 @@ function Kart-Yap($dosya) {
     $bilgi = "$(Boyut-Yaz $dosya.Length)  ·  $($dosya.LastWriteTime.ToString('d MMM yyyy', $tr))"
     if ($link) { $bilgi += "  ·  $(Platform $link)" }
     if ($ses) { $bilgi += '  ·  ses'; $kart.FindName('Yedek').Text = Simge 0xE8D6 }
+    if ($dosya.DirectoryName.TrimEnd('\') -ne $Hedef.TrimEnd('\')) { $bilgi += "  ·  📁 $($dosya.Directory.Name)"; $kart.FindName('Bilgi').ToolTip = $dosya.DirectoryName }
     $kart.FindName('Baslik').Text = $baslik
     $kart.FindName('Bilgi').Text = $bilgi
 
@@ -292,7 +355,7 @@ function Kart-Guncelle($kart) {
     $konum = $script:veri.konumlar[$t.Yol]
     $ilerleme = $kart.FindName('Ilerleme')
     if ($konum -and $t.SureSn -gt 0) {
-        $p = [Math]::Min(1, [Math]::Max(0.02, [double]$konum / $t.SureSn))
+        $p = [Math]::Min(1.0, [Math]::Max(0.02, [double]$konum / $t.SureSn))
         $ilerleme.ColumnDefinitions[0].Width = New-Object Windows.GridLength($p, 'Star')
         $ilerleme.ColumnDefinitions[1].Width = New-Object Windows.GridLength((1 - $p), 'Star')
         $ilerleme.Visibility = 'Visible'
@@ -377,8 +440,9 @@ function Istatistik {
 }
 
 function Yenile {
+    Tasinanlari-Bul
     $videolar = @(Videolari-Bul)
-    $imza = ($videolar | ForEach-Object { "$($_.Name)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
+    $imza = ($videolar | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
     $imza += "`n$($script:veri.gecmis.Count)"
     if ($imza -ceq $script:imza) { return }
     $script:imza = $imza
@@ -432,7 +496,7 @@ function Video-Sil($yol) {
     if ($script:calan -eq $yol) { Oynatici-Kapat }
     try {
         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($yol, 'OnlyErrorDialogs', 'SendToRecycleBin')
-        foreach ($k in 'gecmis', 'favoriler', 'konumlar', 'izlenenler') { $script:veri[$k].Remove($yol) }
+        foreach ($k in 'gecmis', 'favoriler', 'konumlar', 'izlenenler', 'kimlikler') { $script:veri[$k].Remove($yol) }
         Veri-Yaz
         Bildir "Geri Dönüşüm Kutusu'na taşındı: $(Split-Path -Leaf $yol)" $null
     } catch { Bildir "Silinemedi: $($_.Exception.Message)" $null }
@@ -797,7 +861,8 @@ function Ses-Simgesi {
 }
 
 function Ses-Ayarla([double]$v) {
-    $v = [Math]::Round([Math]::Min(1, [Math]::Max(0, $v)), 2)
+    # Sınırlar 0.0 ve 1.0 yazılmalı: tam sayı yazılırsa PowerShell ses düzeyini de tam sayıya yuvarlar.
+    $v = [Math]::Round([Math]::Min(1.0, [Math]::Max(0.0, $v)), 2)
     $ui.Medya.IsMuted = $false
     $ui.Medya.Volume = $v
     if ([Math]::Abs($ui.SesCubugu.Value - $v) -gt 0.001) { $ui.SesCubugu.Value = $v }
@@ -878,7 +943,7 @@ function Oynat([string]$yol) {
     $ui.Kapak.Source = if ($kart) { $kart.FindName('Resim').Source } else { $null }
     $ui.Kapak.Visibility = if ($script:bilgi.Goruntu -or -not $ui.Kapak.Source) { 'Collapsed' } else { 'Visible' }
     $ui.SesSimge.Visibility = if (-not $script:bilgi.Goruntu -and -not $ui.Kapak.Source) { 'Visible' } else { 'Collapsed' }
-    $ui.Zaman.Maximum = [Math]::Max(1, $script:sureSn)
+    $ui.Zaman.Maximum = [Math]::Max(1.0, [double]$script:sureSn)
     $ui.Toplam.Text = if ($script:sureSn -gt 0) { Sure-Yaz $script:sureSn } else { '' }
 
     # Kaldığı yer
@@ -951,6 +1016,7 @@ function Konum-Kaydet {
 }
 
 function Oynatici-Kapat {
+    $ui.HizMenu.IsOpen = $false
     if (-not $script:calan) { $ui.Oynatici.Visibility = 'Collapsed'; return }
     Konum-Kaydet
     $yol = $script:calan
@@ -987,7 +1053,7 @@ function Oynat-Duraklat {
 
 function Sar([double]$t) {
     if ($script:sureSn -gt 0) { $t = [Math]::Min($script:sureSn - 0.3, $t) }
-    $t = [Math]::Max(0, $t)
+    $t = [Math]::Max(0.0, $t)
     if ($ui.Medya.Source) { $ui.Medya.Position = [TimeSpan]::FromSeconds($t) }
     if ($script:goruntuAcik) { $script:goruntu.Sar($t) }
     $ui.Zaman.Value = $t
@@ -1041,7 +1107,7 @@ $oynSayac.add_Tick({
     if ($script:goruntuAcik -and $script:goruntu.CizilenKare -eq 0 -and -not $script:medyaAcik -and ((Get-Date) - $script:acilis).TotalSeconds -gt 5) {
         $ui.OynHata.Visibility = 'Visible'
     }
-    if ($script:oynuyor -and $script:kontrolAcik -and -not $ui.OynAlt.IsMouseOver -and -not $ui.OynUst.IsMouseOver -and
+    if ($script:oynuyor -and $script:kontrolAcik -and -not $ui.HizMenu.IsOpen -and -not $ui.OynAlt.IsMouseOver -and -not $ui.OynUst.IsMouseOver -and
         ((Get-Date) - $script:sonHareket).TotalSeconds -gt 2.5) { Kontroller $false }
 })
 
@@ -1049,7 +1115,7 @@ $ui.Medya.add_MediaOpened({
     $script:medyaAcik = $true
     if ($script:sureSn -le 0 -and $ui.Medya.NaturalDuration.HasTimeSpan) {
         $script:sureSn = $ui.Medya.NaturalDuration.TimeSpan.TotalSeconds
-        $ui.Zaman.Maximum = [Math]::Max(1, $script:sureSn)
+        $ui.Zaman.Maximum = [Math]::Max(1.0, [double]$script:sureSn)
         $ui.Toplam.Text = Sure-Yaz $script:sureSn
     }
     $ui.Medya.SpeedRatio = $script:hiz
@@ -1092,14 +1158,35 @@ $ui.Onceki.add_Click({ [void](Komsu -1) })
 $ui.Sonraki.add_Click({ [void](Komsu 1) })
 $ui.SesDugme.add_Click({ $ui.Medya.IsMuted = -not $ui.Medya.IsMuted; Ses-Simgesi })
 $ui.SesCubugu.add_ValueChanged({ if ([Math]::Abs($ui.SesCubugu.Value - $ui.Medya.Volume) -gt 0.001) { Ses-Ayarla $ui.SesCubugu.Value } })
-$ui.Hiz.add_Click({
-    $hizlar = 1.0, 1.25, 1.5, 2.0, 0.75
-    $i = [Array]::IndexOf($hizlar, $script:hiz)
-    $script:hiz = $hizlar[($i + 1) % $hizlar.Count]
-    $ui.Medya.SpeedRatio = $script:hiz
-    if ($script:goruntuAcik) { $script:goruntu.HizAyarla($script:hiz) }
-    $ui.Hiz.Content = $script:hiz.ToString('0.##', $tr) + 'x'
-})
+function Hiz-Yaz([double]$h) { $h.ToString('0.##', $tr) + 'x' }
+function Hiz-Isaretle {
+    foreach ($d in $ui.HizListe.Children) {
+        $secili = [double]$d.Tag -eq $script:hiz
+        $d.Foreground = Firca $(if ($secili) { '#FF923C' } else { '#ECEEF4' })
+        $d.FontWeight = if ($secili) { 'Bold' } else { 'Normal' }
+    }
+}
+function Hiz-Sec([double]$h) {
+    $script:hiz = $h
+    $ui.Medya.SpeedRatio = $h
+    if ($script:goruntuAcik) { $script:goruntu.HizAyarla($h) }
+    $ui.Hiz.Content = Hiz-Yaz $h
+    $ui.HizMenu.IsOpen = $false
+    $script:sonHareket = Get-Date
+}
+foreach ($h in 2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5) {
+    $d = New-Object Windows.Controls.Button
+    $d.Style = $pencere.FindResource('IkonDugme')
+    $d.Width = 92; $d.Height = 34; $d.Margin = New-Object Windows.Thickness(0)
+    $d.FontFamily = New-Object Windows.Media.FontFamily('Segoe UI')
+    $d.FontSize = 14
+    $d.Content = Hiz-Yaz $h
+    $d.Tag = $h
+    [Windows.Automation.AutomationProperties]::SetName($d, "Hız $(Hiz-Yaz $h)")
+    $d.add_Click({ param($s) Hiz-Sec $s.Tag })
+    [void]$ui.HizListe.Children.Add($d)
+}
+$ui.Hiz.add_Click({ Hiz-Isaretle; $ui.HizMenu.IsOpen = $true })
 $ui.OynYildiz.add_Click({ if ($script:calan) { Favori-Degistir $script:calan } })
 $ui.OynKlasor.add_Click({ if ($script:calan) { if ($script:oynuyor) { Oynat-Duraklat }; Klasorde-Goster $script:calan } })
 $ui.TamEkran.add_Click({ Tam-Ekran })
@@ -1183,6 +1270,7 @@ $pencere.add_PreviewKeyDown({ param($s, $e)
         if (@(Linkleri-Bul $pano).Count) { [void](Siraya-Ekle $pano); $e.Handled = $true }
         return
     }
+    if ($ui.HizMenu.IsOpen -and $e.Key -eq 'Escape') { $ui.HizMenu.IsOpen = $false; $e.Handled = $true; return }
     if ($script:calan) {
         $islendi = $true
         switch ($e.Key) {

@@ -32,7 +32,8 @@ Kurulum yönetici izni istemez ve yalnız senin kullanıcı hesabına kurulur.
 - Birden çok link sırayla iner. Biçim: en iyi kalite, 720p ya da yalnız ses (MP3).
 - Videolar Windows'un **İndirilenler** klasörüne iner.
 - Kitaplık: küçük resimler, arama, sıralama, favoriler, "Devam et" ve "İzlenmemiş" süzgeçleri.
-- Panelin içinde oynatıcı: kaldığın yerden devam, sıradakine geçiş, hız ayarı.
+- Panelin içinde oynatıcı: kaldığın yerden devam, sıradakine geçiş, 0,5x - 2x arası hız menüsü.
+- Pençe ile inen bir videoyu başka klasöre taşısan ya da adını değiştirsen de kitaplıkta kalır (aynı diskte her yerde; başka diske taşınırsa Masaüstü, Belgeler, Videolar, Resimler ve Müzik klasörlerinde adıyla bulunur).
 - Sil, dosyayı Geri Dönüşüm Kutusu'na taşır.
 
 ### Oynatıcı kısayolları

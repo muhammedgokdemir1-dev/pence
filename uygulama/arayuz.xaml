@@ -194,7 +194,7 @@
       </Border.Background>
       <StackPanel MaxWidth="960">
         <TextBlock x:Name="Selam" Text="Bugün ne kapıyoruz?" FontSize="28" FontWeight="Bold" FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center"/>
-        <TextBlock Text="Linki yapıştır, sürükleyip bırak ya da pencerenin herhangi bir yerinde Ctrl+V'ye bas." Foreground="{StaticResource Soluk}" HorizontalAlignment="Center" Margin="0,6,0,20" TextWrapping="Wrap" TextAlignment="Center"/>
+        <TextBlock Text="Linki yapıştır ya da sürükleyip bırak, biçimi seç, Pençele'ye bas." Foreground="{StaticResource Soluk}" HorizontalAlignment="Center" Margin="0,6,0,20" TextWrapping="Wrap" TextAlignment="Center"/>
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -208,7 +208,7 @@
                        VerticalContentAlignment="Center" Padding="46,0,14,0" AutomationProperties.Name="Video linki"/>
             </Grid>
           </Border>
-          <Button x:Name="Indir" Grid.Column="1" Style="{StaticResource AnaDugme}" Width="150" Height="58" Margin="12,0,0,0" ToolTip="Linki indir (Enter)">
+          <Button x:Name="Indir" Grid.Column="1" Style="{StaticResource AnaDugme}" Width="150" Height="58" Margin="12,0,0,0" ToolTip="Linki indir">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,2,10,0"/>
               <TextBlock Text="Pençele" VerticalAlignment="Center"/>
@@ -227,7 +227,7 @@
         <Border x:Name="PanoBandi" Margin="0,16,0,0" Background="#1F2230" BorderBrush="#3A3140" BorderThickness="1" CornerRadius="12" Padding="16,10" Visibility="Collapsed">
           <DockPanel>
             <Button x:Name="PanoKapat" DockPanel.Dock="Right" Style="{StaticResource IkonDugme}" Width="34" Height="34" FontSize="12" Content="&#xE711;" ToolTip="Kapat"/>
-            <Button x:Name="PanoIndir" DockPanel.Dock="Right" Style="{StaticResource AnaDugme}" FontSize="13.5" Padding="16,6" Margin="12,0,4,0" Content="Pençele"/>
+            <Button x:Name="PanoIndir" DockPanel.Dock="Right" Style="{StaticResource AnaDugme}" FontSize="13.5" Padding="16,6" Margin="12,0,4,0" Content="Kutuya yapıştır"/>
             <TextBlock Text="&#xE77F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#FF923C" VerticalAlignment="Center" Margin="0,0,12,0"/>
             <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
               <Run Text="Panoda bir link var:" Foreground="{StaticResource Soluk}"/>

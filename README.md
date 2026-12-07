@@ -28,7 +28,7 @@ Kurulum yönetici izni istemez ve yalnız senin kullanıcı hesabına kurulur.
 
 ## Neler yapar
 
-- Linki yapıştır (pencerede herhangi bir yerde `Ctrl+V`) ya da sürükleyip bırak; indirme kendiliğinden başlar.
+- Linki yapıştır (pencerede herhangi bir yerde `Ctrl+V`) ya da sürükleyip bırak, biçimi seç, **Pençele**'ye bas.
 - Birden çok link sırayla iner. Biçim: en iyi kalite, 720p ya da yalnız ses (MP3).
 - Videolar Windows'un **İndirilenler** klasörüne iner.
 - Kitaplık: küçük resimler, arama, sıralama, favoriler, "Devam et" ve "İzlenmemiş" süzgeçleri.

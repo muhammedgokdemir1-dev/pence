@@ -94,7 +94,6 @@ $script:hiz = 1.0
 $script:kontrolAcik = $true
 $script:sonHareket = Get-Date
 $script:sonFare = $null
-$script:oncekiUzunluk = 0
 $script:siraAdlari = @{ yeni = 'En yeni'; eski = 'En eski'; buyuk = 'En büyük'; ad = 'Ada göre' }
 $script:siraDongusu = 'yeni', 'eski', 'buyuk', 'ad'
 
@@ -1198,20 +1197,27 @@ $ui.Zaman.add_PreviewMouseLeftButtonUp({
 $ui.Zaman.add_ValueChanged({ if ($script:surukle) { $ui.Gecen.Text = Sure-Yaz $ui.Zaman.Value } })
 
 # --- Olaylar ---------------------------------------------------------------
-# Yapıştırma (bir anda uzayan metin) indirmeyi kendiliğinden başlatır.
+# Yapıştırmak ya da bırakmak yalnız kutuyu doldurur; indirme yalnız Pençele ile başlar.
+function Kutuya-Ekle([string]$metin) {
+    $yeni = @(Linkleri-Bul $metin)
+    if (-not $yeni.Count) { return $false }
+    $kalan = $ui.Kutu.Text.Remove($ui.Kutu.SelectionStart, $ui.Kutu.SelectionLength)
+    $ui.Kutu.Text = @(Linkleri-Bul "$kalan $($yeni -join ' ')") -join ' '
+    $ui.Kutu.CaretIndex = $ui.Kutu.Text.Length
+    [void]$ui.Kutu.Focus()
+    $ui.Durum.Text = "Biçimi seç, sonra Pençele'ye bas."
+    $true
+}
 $ui.Kutu.add_TextChanged({
     $ui.LinkIpucu.Visibility = if ($ui.Kutu.Text) { 'Collapsed' } else { 'Visible' }
-    $fark = $ui.Kutu.Text.Length - $script:oncekiUzunluk
-    $script:oncekiUzunluk = $ui.Kutu.Text.Length
-    if ($fark -gt 8 -and @(Linkleri-Bul $ui.Kutu.Text).Count) {
-        if ((Siraya-Ekle $ui.Kutu.Text) -ge 0) { $ui.Kutu.Clear() }
-    }
 })
-$ui.Kutu.add_KeyDown({ param($s, $e)
-    if ($e.Key -eq 'Return' -and (Siraya-Ekle $ui.Kutu.Text) -gt 0) { $ui.Kutu.Clear() }
+# Tek satırlık kutu çok satırlı yapıştırmada yalnız ilk satırı alır; linkler burada birleştirilir.
+[Windows.DataObject]::AddPastingHandler($ui.Kutu, [Windows.DataObjectPastingEventHandler]{ param($s, $e)
+    $t = [string]$e.DataObject.GetData([Windows.DataFormats]::UnicodeText)
+    if (Kutuya-Ekle $t) { $e.CancelCommand() }
 })
 $ui.Indir.add_Click({ if ((Siraya-Ekle $ui.Kutu.Text) -gt 0) { $ui.Kutu.Clear() }; [void]$ui.Kutu.Focus() })
-$ui.PanoIndir.add_Click({ [void](Siraya-Ekle $ui.PanoBandi.Tag); $ui.PanoBandi.Visibility = 'Collapsed' })
+$ui.PanoIndir.add_Click({ [void](Kutuya-Ekle $ui.PanoBandi.Tag); $ui.PanoBandi.Visibility = 'Collapsed' })
 $ui.PanoKapat.add_Click({ $ui.PanoBandi.Visibility = 'Collapsed' })
 $ui.BildirimIzle.add_Click({ $y = $ui.BildirimIzle.Tag; $ui.Bildirim.Visibility = 'Collapsed'; if ($y) { Oynat $y } })
 $ui.BildirimKapat.add_Click({ $ui.Bildirim.Visibility = 'Collapsed' })
@@ -1257,7 +1263,7 @@ $pencere.add_PreviewDragLeave({ param($s, $e)
 $pencere.add_PreviewDrop({ param($s, $e)
     $ui.SurukleKatmani.Visibility = 'Collapsed'
     $t = Surukle-Metni $e.Data
-    if ($t) { [void](Siraya-Ekle $t) }
+    if ($t) { [void](Kutuya-Ekle $t) }
     $e.Handled = $true
 })
 
@@ -1265,9 +1271,9 @@ $pencere.add_PreviewKeyDown({ param($s, $e)
     $ctrl = [Windows.Input.Keyboard]::Modifiers -eq 'Control'
     $yaziKutusunda = $ui.Kutu.IsKeyboardFocused -or $ui.Ara.IsKeyboardFocused
     if ($ctrl -and $e.Key -eq 'V' -and -not $yaziKutusunda) {
-        # İmleç nerede olursa olsun Ctrl+V linki indirir.
+        # İmleç nerede olursa olsun Ctrl+V linki kutuya yazar.
         try { $pano = [Windows.Clipboard]::GetText() } catch { $pano = '' }
-        if (@(Linkleri-Bul $pano).Count) { [void](Siraya-Ekle $pano); $e.Handled = $true }
+        if (Kutuya-Ekle $pano) { $e.Handled = $true }
         return
     }
     if ($ui.HizMenu.IsOpen -and $e.Key -eq 'Escape') { $ui.HizMenu.IsOpen = $false; $e.Handled = $true; return }
@@ -1299,7 +1305,7 @@ $pencere.Dispatcher.add_UnhandledException({ param($s, $e)
 $pencere.add_Activated({ Yenile; Pano-Kontrol })   # dışarıda eklenen/silinen videolar ve panodaki link
 $pencere.add_Loaded({
     Yenile
-    if ($Url) { [void](Siraya-Ekle $Url) }
+    if ($Url) { [void](Kutuya-Ekle $Url) }
 })
 $pencere.add_ContentRendered({
     [void]$pencere.Activate()
